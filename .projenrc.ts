@@ -18,6 +18,7 @@ const project = new awscdk.AwsCdkConstructLibrary({
     },
   },
   minNodeVersion: "22.0.0",
+  workflowNodeVersion: "24",
   projenrcTs: true,
 
   defaultReleaseBranch: "main",
