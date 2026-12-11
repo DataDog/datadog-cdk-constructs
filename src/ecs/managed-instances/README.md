@@ -217,7 +217,7 @@ Set `logCollection.isEnabled` to `true`. The construct then:
 
 - adds a log driver volume named `json_file_logs` with the `json-file` driver to the daemon task definition,
 - mounts it read-only at `/var/log/ecs/json-file` in the Datadog Agent container,
-- sets `DD_LOGS_ENABLED=true` and `DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL=true` on the Datadog Agent container.
+- sets `DD_LOGS_ENABLED=true` and `DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL=true` on the Datadog Agent container. If you set `DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL` in `environmentVariables`, the construct keeps your value.
 
 The Agent collects logs only from containers that use the `json-file` log driver. Set it on each application container in its own task definition:
 
@@ -237,7 +237,12 @@ appTaskDefinition.addContainer("app", {
 });
 ```
 
-Containers that use another log driver (for example `awslogs` or FireLens) are not collected. To collect the Agent's own logs as well, set `agentLogConfiguration.logDriver` to `json-file`.
+The Agent does not collect logs from containers that use another log driver (for example `awslogs` or FireLens). With `DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL=true`, the Agent also logs a warning and reports an error in the Agent status for each of these containers. To avoid these messages, do one of the following:
+
+- [Exclude those containers](https://docs.datadoghq.com/containers/guide/container-discovery-management/) from log collection, for example with `DD_CONTAINER_EXCLUDE_LOGS` in `environmentVariables`.
+- Set `DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL` to `false` in `environmentVariables`, and turn on logs for individual containers with [Autodiscovery labels](https://docs.datadoghq.com/containers/amazon_ecs/logs/#autodiscovery-labels). The construct keeps the value you set.
+
+To collect the Agent's own logs as well, set `agentLogConfiguration.logDriver` to `json-file`.
 
 The `LogDriverVolumeConfiguration` volume property is set with a CloudFormation property override, so log collection works with this package's minimum `aws-cdk-lib` version. A CDK CLI with an older bundled CloudFormation schema can print a `CloudFormation-Validate::F3002` warning for this property during `cdk synth`; the template is still valid.
 

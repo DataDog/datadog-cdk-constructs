@@ -44,7 +44,8 @@ export interface DatadogECSManagedInstancesProps extends DatadogECSBaseProps {
    * Agent collects the logs of every application container on the instance
    * that uses the `json-file` log driver. The construct mounts the `json-file`
    * log driver volume into the Agent container and sets `DD_LOGS_ENABLED` and
-   * `DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL`. Set `logDriver` to `json-file` on
+   * `DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL` (a value set in `environmentVariables`
+   * takes precedence). Set `logDriver` to `json-file` on
    * each application container whose logs you want to collect. Requires
    * Datadog Agent 7.87.0 or later.
    * @default - log collection is disabled

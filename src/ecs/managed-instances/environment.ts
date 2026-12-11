@@ -68,7 +68,10 @@ export class ManagedInstancesEnvVarManager extends EnvVarManager {
     // driver, from the log driver volume the construct mounts.
     if (props.logCollection?.isEnabled) {
       this.add("DD_LOGS_ENABLED", "true");
-      this.add("DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL", "true");
+      // A user value is kept so collect-all can be turned off in favor of Autodiscovery labels.
+      if (props.environmentVariables?.DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL === undefined) {
+        this.add("DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL", "true");
+      }
     }
 
     // TCP fallback: the Agent must accept non-local traffic from application

@@ -183,6 +183,22 @@ describe("validateECSManagedInstancesProps", () => {
       expect(() => validateECSManagedInstancesProps(props)).toThrow(/already mounted/);
     });
 
+    it.each(["/host/proc/", "/host//proc", "/host/./proc", "/var/run/datadog//"])(
+      "throws when a volume mounts at a managed container path written as %s",
+      (containerPath) => {
+        props.volumes = [{ name: "clash", hostPath: "/a", containerPath }];
+        expect(() => validateECSManagedInstancesProps(props)).toThrow(/already mounted in the Datadog Agent container/);
+      },
+    );
+
+    it("throws when two volumes mount at the same container path written differently", () => {
+      props.volumes = [
+        { name: "one", hostPath: "/a", containerPath: "/same" },
+        { name: "two", hostPath: "/b", containerPath: "/same/" },
+      ];
+      expect(() => validateECSManagedInstancesProps(props)).toThrow(/already mounted/);
+    });
+
     it("throws when two volumes mount at the same container path", () => {
       props.volumes = [
         { name: "one", hostPath: "/a", containerPath: "/same" },

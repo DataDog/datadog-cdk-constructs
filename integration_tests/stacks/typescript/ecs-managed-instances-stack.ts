@@ -38,12 +38,13 @@ export class ExampleStack extends Stack {
       apm: { isEnabled: true, isSocketEnabled: false },
     });
 
-    // Daemon task definition without creating the AWS::ECS::Daemon resource
+    // Daemon task definition with json-file container log collection
     ecsDatadog.daemonTaskDefinition(this, "logCollectionDaemonTaskDefinition", {
       family: "datadog-agent-daemon-logs",
       logCollection: { isEnabled: true },
     });
 
+    // Daemon task definition without creating the AWS::ECS::Daemon resource
     ecsDatadog.daemonTaskDefinition(this, "taskDefinitionOnly", {
       family: "datadog-agent-daemon",
       createDaemon: false,

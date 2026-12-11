@@ -6,6 +6,7 @@
  * Copyright 2020-2026 Datadog, Inc.
  */
 
+import * as path from "path";
 import log from "loglevel";
 import {
   JsonFileLogsContainerPath,
@@ -65,6 +66,12 @@ export function mergeManagedInstancesProps(
   return newProps;
 }
 
+// Docker treats "/a/b/", "/a//b" and "/a/./b" as the same mount target as "/a/b".
+function normalizeContainerPath(containerPath: string): string {
+  const normalized = path.posix.normalize(containerPath);
+  return normalized.length > 1 ? normalized.replace(/\/+$/, "") : normalized;
+}
+
 export function validateECSManagedInstancesProps(props: DatadogECSManagedInstancesInternalProps): void {
   if (process.env.DD_CDK_BYPASS_VALIDATION) {
     log.debug("Bypassing props validation...");
@@ -98,7 +105,7 @@ export function validateECSManagedInstancesProps(props: DatadogECSManagedInstanc
     : ManagedContainerPaths;
 
   const seenVolumeNames = new Set<string>();
-  const seenContainerPaths = new Set<string>(managedContainerPaths);
+  const seenContainerPaths = new Set<string>(managedContainerPaths.map(normalizeContainerPath));
   for (const volume of props.volumes ?? []) {
     if (!/^[a-zA-Z0-9_-]{1,255}$/.test(volume.name)) {
       throw new Error(
@@ -123,12 +130,13 @@ export function validateECSManagedInstancesProps(props: DatadogECSManagedInstanc
     if (!containerPath.startsWith("/")) {
       throw new Error(`The \`containerPath\` of volume "${volume.name}" must be an absolute path.`);
     }
-    if (seenContainerPaths.has(containerPath)) {
+    const normalizedContainerPath = normalizeContainerPath(containerPath);
+    if (seenContainerPaths.has(normalizedContainerPath)) {
       throw new Error(
         `The container path "${containerPath}" of volume "${volume.name}" is already mounted in the Datadog Agent container.`,
       );
     }
-    seenContainerPaths.add(containerPath);
+    seenContainerPaths.add(normalizedContainerPath);
   }
 
   if (props.createDaemon) {

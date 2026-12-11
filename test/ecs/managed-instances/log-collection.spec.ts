@@ -165,6 +165,31 @@ describe("DatadogECSManagedInstancesDaemonTaskDefinition - log collection", () =
         /already mounted in the Datadog Agent container/,
       );
     });
+
+    it("throws when a user volume mounts at /var/log/ecs/json-file with a trailing slash", () => {
+      datadogProps = {
+        ...datadogProps,
+        volumes: [{ name: "host-logs", hostPath: "/a", containerPath: "/var/log/ecs/json-file/" }],
+      };
+      expect(() => new ecsDatadog.DatadogECSManagedInstancesDaemonTaskDefinition(scope, id, datadogProps)).toThrow(
+        /already mounted in the Datadog Agent container/,
+      );
+    });
+
+    it("keeps a DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL value set in environmentVariables", () => {
+      datadogProps = {
+        ...datadogProps,
+        environmentVariables: { DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL: "false" },
+      };
+      new ecsDatadog.DatadogECSManagedInstancesDaemonTaskDefinition(scope, id, datadogProps);
+
+      const [agentContainer] = synthesizedTaskDefinition().ContainerDefinitions;
+      const collectAll = agentContainer.Environment.filter(
+        (env: { Name: string }) => env.Name === "DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL",
+      );
+      expect(collectAll).toEqual([{ Name: "DD_LOGS_CONFIG_CONTAINER_COLLECT_ALL", Value: "false" }]);
+      expect(agentContainer.Environment).toEqual(expect.arrayContaining([{ Name: "DD_LOGS_ENABLED", Value: "true" }]));
+    });
   });
 
   describe("when logCollection is overridden through daemonTaskDefinition()", () => {
