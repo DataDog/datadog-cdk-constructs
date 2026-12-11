@@ -69,7 +69,8 @@ export function mergeManagedInstancesProps(
 // Docker treats "/a/b/", "/a//b" and "/a/./b" as the same mount target as "/a/b".
 function normalizeContainerPath(containerPath: string): string {
   const normalized = path.posix.normalize(containerPath);
-  return normalized.length > 1 ? normalized.replace(/\/+$/, "") : normalized;
+  // normalize() collapses repeated slashes, so at most one trailing slash remains.
+  return normalized.length > 1 && normalized.endsWith("/") ? normalized.slice(0, -1) : normalized;
 }
 
 export function validateECSManagedInstancesProps(props: DatadogECSManagedInstancesInternalProps): void {
