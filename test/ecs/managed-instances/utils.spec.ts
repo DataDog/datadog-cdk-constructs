@@ -125,9 +125,9 @@ describe("validateECSManagedInstancesProps", () => {
     expect(() => validateECSManagedInstancesProps(props)).toThrow("The `family` property must be defined.");
   });
 
-  it("throws when logCollection.isEnabled is true", () => {
+  it("does not throw when logCollection.isEnabled is true", () => {
     props.logCollection.isEnabled = true;
-    expect(() => validateECSManagedInstancesProps(props)).toThrow(/log collection/i);
+    expect(() => validateECSManagedInstancesProps(props)).not.toThrow();
   });
 
   describe("volumes", () => {
@@ -180,6 +180,22 @@ describe("validateECSManagedInstancesProps", () => {
 
     it("throws when a volume's default container path (its hostPath) clashes with a managed path", () => {
       props.volumes = [{ name: "clash", hostPath: "/host/proc" }];
+      expect(() => validateECSManagedInstancesProps(props)).toThrow(/already mounted/);
+    });
+
+    it.each(["/host/proc/", "/host//proc", "/host/./proc", "/var/run/datadog//"])(
+      "throws when a volume mounts at a managed container path written as %s",
+      (containerPath) => {
+        props.volumes = [{ name: "clash", hostPath: "/a", containerPath }];
+        expect(() => validateECSManagedInstancesProps(props)).toThrow(/already mounted in the Datadog Agent container/);
+      },
+    );
+
+    it("throws when two volumes mount at the same container path written differently", () => {
+      props.volumes = [
+        { name: "one", hostPath: "/a", containerPath: "/same" },
+        { name: "two", hostPath: "/b", containerPath: "/same/" },
+      ];
       expect(() => validateECSManagedInstancesProps(props)).toThrow(/already mounted/);
     });
 
@@ -243,7 +259,7 @@ describe("validateECSManagedInstancesProps", () => {
 
   it("bypasses all validation when DD_CDK_BYPASS_VALIDATION is set", () => {
     delete props.family;
-    props.logCollection.isEnabled = true;
+    props.readOnlyRootFilesystem = true;
     process.env.DD_CDK_BYPASS_VALIDATION = "true";
     try {
       expect(() => validateECSManagedInstancesProps(props)).not.toThrow();
