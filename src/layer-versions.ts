@@ -16,9 +16,9 @@
 
 export class DatadogDefaultLayerVersions {
   public static readonly NODE = 145;
-  public static readonly PYTHON = 131;
+  public static readonly PYTHON = 132;
   public static readonly JAVA = 31;
   public static readonly DOTNET = 28;
   public static readonly RUBY = 31;
-  public static readonly EXTENSION = 106;
+  public static readonly EXTENSION = 107;
 }
