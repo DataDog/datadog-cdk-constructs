@@ -347,7 +347,7 @@ function grantReadLambdaFromSsmParameterArn(parameterArn: string, lambdaFunction
       actions: ["kms:Decrypt"],
       resources: [
         // AWS managed key for SSM (used by default for SecureString parameters)
-        `arn:aws:kms:${stack.region}:${stack.account}:alias/aws/ssm`,
+        `arn:${stack.partition}:kms:${stack.region}:${stack.account}:alias/aws/ssm`,
       ],
     }),
   );
