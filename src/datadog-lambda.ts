@@ -101,7 +101,7 @@ export class DatadogLambda extends Construct {
         baseProps.grantSecretReadAccess
       ) {
         log.debug("Granting read access to the provided Secret ARN for all your lambda functions.");
-        grantReadLambdaFromSecretArn(construct, this.props.apiKeySecretArn, lambdaFunction);
+        grantReadLambdaFromSecretArn(this.props.apiKeySecretArn, lambdaFunction);
       } else if (this.props.apiKeySsmArn !== undefined && construct !== undefined && baseProps.grantSecretReadAccess) {
         log.debug("Granting read access to the provided SSM Parameter ARN for all your lambda functions.");
         grantReadLambdaFromSsmParameterArn(this.props.apiKeySsmArn, lambdaFunction);
@@ -321,8 +321,9 @@ function grantReadLambda(secret: ISecret, lambdaFunction: LambdaFunction): void 
   secret.encryptionKey?.grantDecrypt(lambdaFunction);
 }
 
-function grantReadLambdaFromSecretArn(construct: Construct, arn: string, lambdaFunction: LambdaFunction): void {
-  const secret = Secret.fromSecretPartialArn(construct, "DatadogApiKeySecret", arn);
+function grantReadLambdaFromSecretArn(arn: string, lambdaFunction: LambdaFunction): void {
+  // Import the secret under the function, because construct ids must be unique in their scope.
+  const secret = Secret.fromSecretPartialArn(lambdaFunction, "DatadogApiKeySecret", arn);
   secret.grantRead(lambdaFunction);
 }
 

@@ -734,6 +734,40 @@ describe("addLambdaFunctions", () => {
     });
   });
 
+  it("gives every lambda secret read access to the given apiKeySecretArn", () => {
+    const app = new App();
+    const stack = new Stack(app, "stack");
+    const functions = ["HelloHandler", "WorldHandler", "LaterHandler"].map(
+      (id) =>
+        new lambda.Function(stack, id, {
+          runtime: lambda.Runtime.NODEJS_18_X,
+          code: lambda.Code.fromInline("test"),
+          handler: "hello.handler",
+        }),
+    );
+    const datadogLambda = new DatadogLambda(stack, "Datadog", {
+      nodeLayerVersion: NODE_LAYER_VERSION,
+      extensionLayerVersion: EXTENSION_LAYER_VERSION,
+      apiKeySecretArn: "arn:aws:secretsmanager:sa-east-1:123:secret:test-key",
+    });
+    datadogLambda.addLambdaFunctions(functions.slice(0, 2), stack);
+    datadogLambda.addLambdaFunctions(functions.slice(2), stack);
+    Template.fromStack(stack).resourcePropertiesCountIs(
+      "AWS::IAM::Policy",
+      {
+        PolicyDocument: {
+          Statement: [
+            {
+              Action: ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"],
+              Resource: "arn:aws:secretsmanager:sa-east-1:123:secret:test-key-??????",
+            },
+          ],
+        },
+      },
+      3,
+    );
+  });
+
   it("doesn't give lambdas secret read access to the given apiKeySecretArn if grantSecretReadAccess is false", () => {
     const app = new App();
     const stack = new Stack(app, "stack");
