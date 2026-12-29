@@ -4,6 +4,7 @@ import { Key } from "aws-cdk-lib/aws-kms";
 import * as lambda from "aws-cdk-lib/aws-lambda";
 import { LogGroup } from "aws-cdk-lib/aws-logs";
 import { Secret } from "aws-cdk-lib/aws-secretsmanager";
+import { Construct } from "constructs";
 import {
   addCdkConstructVersionTag,
   checkForMultipleApiKeys,
@@ -766,6 +767,30 @@ describe("addLambdaFunctions", () => {
       },
       3,
     );
+  });
+
+  it("gives a lambda secret read access when it is added again with other constructs and secrets", () => {
+    const app = new App();
+    const stack = new Stack(app, "stack");
+    const hello = new lambda.Function(stack, "HelloHandler", {
+      runtime: lambda.Runtime.NODEJS_18_X,
+      code: lambda.Code.fromInline("test"),
+      handler: "hello.handler",
+    });
+    const secretArns = ["key-1", "key-2"].map((name) => `arn:aws:secretsmanager:sa-east-1:123:secret:${name}`);
+    secretArns.forEach((apiKeySecretArn, i) => {
+      const datadogLambda = new DatadogLambda(stack, `Datadog${i}`, { addLayers: false, apiKeySecretArn });
+      datadogLambda.addLambdaFunctions([hello], stack);
+      datadogLambda.addLambdaFunctions([hello], new Construct(stack, `Other${i}`));
+    });
+    Template.fromStack(stack).hasResourceProperties("AWS::IAM::Policy", {
+      PolicyDocument: {
+        Statement: secretArns.map((arn) => ({
+          Action: ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"],
+          Resource: `${arn}-??????`,
+        })),
+      },
+    });
   });
 
   it("doesn't give lambdas secret read access to the given apiKeySecretArn if grantSecretReadAccess is false", () => {
