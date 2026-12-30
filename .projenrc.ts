@@ -36,8 +36,8 @@ const project = new awscdk.AwsCdkConstructLibrary({
     mavenArtifactId: "datadog-cdk-constructs",
   },
   peerDeps: [],
-  cdkVersion: "2.272.0",
-  cdkCliVersion: "^2.272.0",
+  cdkVersion: "2.278.0",
+  cdkCliVersion: "^2.278.0",
   deps: ["loglevel"],
   bundledDeps: ["loglevel"],
   devDeps: [
@@ -51,7 +51,7 @@ const project = new awscdk.AwsCdkConstructLibrary({
     // e2e suite (runs out of e2e/, separate from the jsii-packaged library)
     "vitest@^3.2.4",
     "@datadog/datadog-api-client@^1.34.1",
-    "aws-cdk@2.1143.0",
+    "aws-cdk@2.1149.0",
   ],
   gitignore: [
     "*.js",
