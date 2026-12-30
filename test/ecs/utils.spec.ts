@@ -172,6 +172,17 @@ describe("utils", () => {
       expect(result).toBeDefined();
     });
 
+    it.each([
+      "arn:aws:ssm:us-east-1:123456789012:parameter/datadog/api_key",
+      "arn:aws:ssm:us-east-1:123456789012:parameter/datadog_api_key",
+    ])("should return a secret from SSM parameter if apiKeySsmArn is the ARN %s", (apiKeySsmArn) => {
+      const envStack = new cdk.Stack(new cdk.App(), "EnvStack", {
+        env: { account: "123456789012", region: "us-east-1" },
+      });
+      const result = getSecretApiKey(envStack, { apiKeySsmArn });
+      expect(result?.arn).toBe(apiKeySsmArn);
+    });
+
     it("should return undefined if no secret is provided", () => {
       const props = {};
       const result = getSecretApiKey(scope, props);

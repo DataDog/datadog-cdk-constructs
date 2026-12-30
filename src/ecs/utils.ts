@@ -96,6 +96,9 @@ export function getSecretApiKey(scope: Construct, props: DatadogECSBaseProps): e
   } else if (props.apiKeySecretArn) {
     const secret = secretsmanager.Secret.fromSecretCompleteArn(scope, "DatadogSecret", props.apiKeySecretArn);
     return ecs.Secret.fromSecretsManager(secret, props.apiKeySecretField);
+  } else if (props.apiKeySsmArn?.startsWith("arn:")) {
+    const parameter = ssm.StringParameter.fromStringParameterArn(scope, "DatadogParameter", props.apiKeySsmArn);
+    return ecs.Secret.fromSsmParameter(parameter);
   } else if (props.apiKeySsmArn) {
     const parameter = ssm.StringParameter.fromStringParameterAttributes(scope, "DatadogParameter", {
       parameterName: props.apiKeySsmArn,
