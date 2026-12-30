@@ -6,6 +6,8 @@ on:
       - main
       # The merge queue tests each PR on a branch with this prefix.
       - "mq-working-branch-*"
+    tags:
+      - "v2-*"
   pull_request:
 
 jobs:
