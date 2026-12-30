@@ -2,9 +2,11 @@
 
 # Usage - run commands from repo root:
 # To check if new changes to the library cause changes to any snapshots:
-#   aws-vault exec sso-serverless-sandbox-account-admin -- ./scripts/run_integration_tests.sh
+#   ./scripts/run_integration_tests.sh
 # To regenerate snapshots:
-#   UPDATE_SNAPSHOTS=true aws-vault exec sso-serverless-sandbox-account-admin -- ./scripts/run_integration_tests.sh
+#   UPDATE_SNAPSHOTS=true ./scripts/run_integration_tests.sh
+# The tests pull images from public.ecr.aws without a login. If a pull fails with a 403, remove an expired login:
+#   docker logout public.ecr.aws
 
 set -e
 
@@ -44,9 +46,6 @@ INTEGRATION_TESTS_DIR="$REPO_DIR/integration_tests/"
 if [ "$UPDATE_SNAPSHOTS" = "true" ]; then
     echo "Overwriting snapshots in this execution"
 fi
-
-# Login to ECR. This is a required step in order to pull a public Docker image for the PythonFunction construct
-aws ecr-public get-login-password --region us-east-1 | docker login --username AWS --password-stdin public.ecr.aws
 
 cd $INTEGRATION_TESTS_DIR
 
