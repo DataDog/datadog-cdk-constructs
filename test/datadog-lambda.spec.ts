@@ -734,6 +734,36 @@ describe("addLambdaFunctions", () => {
     });
   });
 
+  it("grants kms:Decrypt for apiKeySsmArn in the partition of the stack", () => {
+    const app = new App();
+    const stack = new Stack(app, "stack", { env: { account: "123456789012", region: "us-gov-west-1" } });
+    const hello = new lambda.Function(stack, "HelloHandler", {
+      runtime: lambda.Runtime.NODEJS_18_X,
+      code: lambda.Code.fromInline("test"),
+      handler: "hello.handler",
+    });
+    const apiKeySsmArn = "arn:aws-us-gov:ssm:us-gov-west-1:123456789012:parameter/datadog/api_key";
+    const datadogLambda = new DatadogLambda(stack, "Datadog", {
+      nodeLayerVersion: NODE_LAYER_VERSION,
+      extensionLayerVersion: EXTENSION_LAYER_VERSION,
+      apiKeySsmArn,
+    });
+    datadogLambda.addLambdaFunctions([hello], stack);
+    Template.fromStack(stack).hasResourceProperties("AWS::IAM::Policy", {
+      PolicyDocument: {
+        Statement: [
+          { Action: ["ssm:GetParameter", "ssm:GetParameters"], Resource: apiKeySsmArn },
+          {
+            Action: "kms:Decrypt",
+            Resource: {
+              "Fn::Join": ["", ["arn:", { Ref: "AWS::Partition" }, ":kms:us-gov-west-1:123456789012:alias/aws/ssm"]],
+            },
+          },
+        ],
+      },
+    });
+  });
+
   it("doesn't give lambdas secret read access to the given apiKeySecretArn if grantSecretReadAccess is false", () => {
     const app = new App();
     const stack = new Stack(app, "stack");
