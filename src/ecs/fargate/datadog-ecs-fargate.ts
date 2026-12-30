@@ -86,7 +86,6 @@ export class DatadogECSFargate {
  * ECS Fargate task and containers with configured Datadog features.
  */
 export class DatadogECSFargateTaskDefinition extends ecs.FargateTaskDefinition {
-  private readonly scope: Construct;
   private readonly datadogProps: DatadogECSFargateInternalProps;
   public readonly datadogContainer: ecs.ContainerDefinition;
   public readonly logContainer?: ecs.ContainerDefinition;
@@ -102,7 +101,6 @@ export class DatadogECSFargateTaskDefinition extends ecs.FargateTaskDefinition {
     datadogProps?: DatadogECSFargateProps,
   ) {
     super(scope, id, props);
-    this.scope = scope;
 
     // Merge and validate datadog props
     this.datadogProps = this.getCompleteProps(props, datadogProps);
@@ -674,7 +672,7 @@ export class DatadogECSFargateTaskDefinition extends ecs.FargateTaskDefinition {
     const completeProps = {
       ...mergedProps,
       envVarManager: new FargateEnvVarManager(mergedProps),
-      datadogSecret: getSecretApiKey(this.scope, mergedProps),
+      datadogSecret: getSecretApiKey(this, mergedProps),
       isLinux: isLinux,
       isArm64: isCpuArchitectureArm64(taskProps),
       isProtocolRequired: isProtocolRequired,

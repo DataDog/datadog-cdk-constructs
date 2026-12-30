@@ -53,6 +53,17 @@ describe("DatadogECSFargateTaskDefinition", () => {
     });
   });
 
+  it.each([
+    { apiKeySecretArn: "arn:aws:secretsmanager:us-east-1:123456789012:secret:datadog-AbCdEf" },
+    { apiKeySsmArn: "/datadog/api_key" },
+  ])("creates several task definitions in one scope with %p", (apiKeyProps) => {
+    const datadog = new ecsDatadog.DatadogECSFargate(apiKeyProps);
+    datadog.fargateTaskDefinition(scope, "FirstTask");
+    datadog.fargateTaskDefinition(scope, "SecondTask");
+
+    Template.fromStack(stack).resourceCountIs("AWS::ECS::TaskDefinition", 2);
+  });
+
   it("reports the Fargate construct in the install info tool version", () => {
     new ecsDatadog.DatadogECSFargateTaskDefinition(scope, id, props, datadogProps);
     const template = Template.fromStack(stack);
