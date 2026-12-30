@@ -45,8 +45,10 @@ if [ "$UPDATE_SNAPSHOTS" = "true" ]; then
     echo "Overwriting snapshots in this execution"
 fi
 
-# Login to ECR. This is a required step in order to pull a public Docker image for the PythonFunction construct
-aws ecr-public get-login-password --region us-east-1 | docker login --username AWS --password-stdin public.ecr.aws
+# Log in to ECR Public, because pulls without a login have a lower rate limit.
+if [ "$SKIP_ECR_LOGIN" != "true" ]; then
+    aws ecr-public get-login-password --region us-east-1 | docker login --username AWS --password-stdin public.ecr.aws
+fi
 
 cd $INTEGRATION_TESTS_DIR
 
