@@ -87,7 +87,11 @@ jobs:
     needs: [lint, test]
     runs-on: ubuntu-latest
     permissions:
+      id-token: write
       contents: read
+    env:
+      # Pull requests from forks cannot use this repository's OIDC identity to log in to AWS.
+      SKIP_ECR_LOGIN: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
     steps:
       - name: Checkout
         uses: actions/checkout@ee0669bd1cc54295c223e0bb666b733df41de1c5 # v2.7.0
@@ -119,6 +123,22 @@ jobs:
 
       - name: Install Packages
         run: yarn projen
+
+      - name: Configure AWS credentials via OIDC (Build-Stable)
+        if: env.SKIP_ECR_LOGIN != 'true'
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        with:
+          role-to-assume: arn:aws:iam::486234852809:role/datadog-cdk-constructs-github-actions
+          aws-region: us-east-1
+
+      - name: Configure AWS credentials for Serverless Sandbox
+        if: env.SKIP_ECR_LOGIN != 'true'
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
+        with:
+          role-to-assume: arn:aws:iam::425362996713:role/gha-datadog-cdk-integration-test
+          aws-region: us-east-1
+          role-chaining: true
+          role-skip-session-tagging: true
 
       - name: Run tests
         run: ./scripts/run_integration_tests.sh
