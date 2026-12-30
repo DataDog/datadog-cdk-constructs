@@ -191,6 +191,9 @@ project.github?.tryFindWorkflow("upgrade")?.file?.patch(
   }),
 );
 
+// Sign the upgrade commit as the GitHub App. Index 5 is the "Create Pull Request" step.
+project.github?.tryFindWorkflow("upgrade")?.file?.patch(JsonPatch.add("/jobs/pr/steps/5/with/sign-commits", true));
+
 project.eslint?.addLintPattern("e2e");
 project.eslint?.allowDevDeps("e2e/**");
 for (const helper of ["exec.ts", "lambda-telemetry-checker.ts", "lambda-verifier.ts", "naming.ts"]) {

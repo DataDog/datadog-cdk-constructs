@@ -112,5 +112,6 @@ jobs:
           author: github-actions-upgrade <github-actions-upgrade@github.com>
           committer: github-actions-upgrade <github-actions-upgrade@github.com>
           signoff: true
+          sign-commits: true
     environment:
       name: protected-main-env
